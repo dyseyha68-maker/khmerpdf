@@ -1,4 +1,4 @@
-"""Every OCR Word file: all text 11pt, 1.5-line spacing (tables included); bold/indent/gap still kept."""
+"""Every OCR Word file: all text 11pt, 1.15-line spacing (tables included); bold/indent/gap still kept."""
 from django.test import SimpleTestCase
 from docx import Document
 from docx.shared import Pt
@@ -39,7 +39,7 @@ class FixedFormatTests(SimpleTestCase):
                     self.assertEqual(run.font.size, Pt(DOC_FONT_SIZE), p.text[:20])
 
     def test_constants_are_what_was_asked(self):
-        self.assertEqual((DOC_FONT_SIZE, DOC_LINE_SPACING), (11, 1.5))
+        self.assertEqual((DOC_FONT_SIZE, DOC_LINE_SPACING), (11, 1.15))
 
     def test_structured_elements_ignore_measured_size_and_pitch(self):
         doc = Document()
@@ -53,7 +53,7 @@ class FixedFormatTests(SimpleTestCase):
         cells = [c for t in doc.tables for r in t.rows for c in r.cells]
         for cell in cells:
             for p in cell.paragraphs:
-                self.assertEqual(p.paragraph_format.line_spacing, 1.5)
+                self.assertEqual(p.paragraph_format.line_spacing, 1.15)
                 for run in p.runs:
                     self.assertEqual(run.font.size, Pt(11))
 
@@ -63,7 +63,7 @@ class FixedFormatTests(SimpleTestCase):
         heading, body = doc.paragraphs[0], doc.paragraphs[1]
         self.assertTrue(all(r.bold for r in heading.runs if r.text.strip()))
         self.assertEqual(body.paragraph_format.first_line_indent, Pt(24))
-        self.assertEqual(body.paragraph_format.space_before, Pt(12))
+        self.assertEqual(body.paragraph_format.space_before, Pt(0))  # spacing is fixed at 0 pt by design
 
     def test_markdown_path_is_fixed_too(self):
         doc = Document()

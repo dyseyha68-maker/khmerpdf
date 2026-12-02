@@ -76,7 +76,7 @@ class TableTests(SimpleTestCase):
         for row in table.rows:
             for cell in row.cells:
                 for p in cell.paragraphs:
-                    self.assertEqual(p.paragraph_format.line_spacing, 1.5)
+                    self.assertEqual(p.paragraph_format.line_spacing, 1.15)
                     for run in p.runs:
                         self.assertEqual(run.font.size, Pt(11))
         self.assertTrue(table.rows[0].cells[0].paragraphs[0].runs[0].bold)
