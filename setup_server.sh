@@ -1,6 +1,7 @@
 #!/bin/bash
 # ==============================================================================
-# Automated Setup Script for KhmerPDF (damspey.com) on Ubuntu / Oracle Cloud VM
+# Automated Setup Script for KhmerPDF (damspey.com) on Debian 12 / Ubuntu
+# (Namecheap VPS, Oracle Cloud, any plain Debian-family VM; run as root)
 # ==============================================================================
 
 set -e
@@ -11,7 +12,7 @@ APP_DIR="/var/www/khmerpdf"
 
 export DEBIAN_FRONTEND=noninteractive
 
-echo "=== 1. Updating Ubuntu packages ==="
+echo "=== 1. Updating packages ==="
 apt-get update && apt-get upgrade -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold"
 
 echo "=== 2. Configuring Firewall ==="
@@ -29,10 +30,18 @@ if [ ! -f /swapfile ]; then
     echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 fi
 
-echo "=== 4. Installing Docker, Docker Compose, Nginx, and Certbot ==="
-sudo apt-get install -y docker.io docker-compose-v2 git nginx certbot python3-certbot-nginx
-sudo systemctl enable --now docker
-sudo usermod -aG docker ubuntu || true
+echo "=== 4. Installing Docker (official repository), Nginx, and Certbot ==="
+# Docker's own apt repository works on both Debian and Ubuntu; Debian 12 has no docker-compose-v2 package.
+. /etc/os-release
+apt-get install -y ca-certificates curl gnupg git openssl nginx certbot python3-certbot-nginx
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL "https://download.docker.com/linux/${ID}/gpg" -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${ID} ${VERSION_CODENAME} stable" > /etc/apt/sources.list.d/docker.list
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+systemctl enable --now docker
+usermod -aG docker ubuntu 2>/dev/null || true
 
 echo "=== 5. Setting up Application Directory ==="
 if [ ! -d "$APP_DIR" ]; then
@@ -43,11 +52,13 @@ fi
 
 cd "$APP_DIR"
 
+# Needed by the nginx config below even when .env already exists
+PUBLIC_IP=$(curl -s ifconfig.me || echo "127.0.0.1")
+
 # Generate .env if not exists
 if [ ! -f .env ]; then
     echo "Creating .env configuration..."
     SECRET_KEY=$(openssl rand -hex 32)
-    PUBLIC_IP=$(curl -s ifconfig.me || echo "127.0.0.1")
     cat <<EOF > .env
 SECRET_KEY=$SECRET_KEY
 DEBUG=False
