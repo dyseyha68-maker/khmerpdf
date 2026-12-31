@@ -979,8 +979,8 @@ def api_job_check_payment(request, job_id):
             'result_url': job.result.url if job.result else None
         })
 
-    # Demo bypass for development / testing
-    if request.GET.get('demo_pay') == '1':
+    # Demo bypass for local development only. It must never work in production (it skips the paywall).
+    if settings.DEBUG and request.GET.get('demo_pay') == '1':
         job.payment_status = 'paid'
         job.save(update_fields=['payment_status'])
         return Response({
