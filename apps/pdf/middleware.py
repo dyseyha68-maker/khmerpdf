@@ -55,3 +55,21 @@ class VisitorTrackingMiddleware:
             language=(request.LANGUAGE_CODE or '')[:10] if hasattr(request, 'LANGUAGE_CODE') else '',
             is_bot=bool(BOT_UA_RE.search(user_agent)),
         )
+
+
+class DefaultKhmerMiddleware:
+    """First-time visitors get Khmer whatever their browser language is.
+
+    Django's LocaleMiddleware prefers the browser's Accept-Language over LANGUAGE_CODE.
+    A visitor who has picked a language (cookie set by the language switcher) is left alone.
+    Must sit before LocaleMiddleware.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        from django.conf import settings
+        if settings.LANGUAGE_COOKIE_NAME not in request.COOKIES:
+            request.META['HTTP_ACCEPT_LANGUAGE'] = settings.LANGUAGE_CODE
+        return self.get_response(request)

@@ -51,6 +51,7 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    'apps.pdf.middleware.DefaultKhmerMiddleware',  # Khmer on first visit, switcher cookie wins
     'django.middleware.locale.LocaleMiddleware',   # ← i18n language detection
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
