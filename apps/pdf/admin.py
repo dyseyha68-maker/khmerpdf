@@ -23,6 +23,18 @@ def mark_failed(modeladmin, request, queryset):
     updated = queryset.update(status='failed')
     messages.warning(request, f'{updated} job(s) marked as failed.')
 
+@admin.action(description='Mark selected VIP jobs as PAID (manual KHQR confirmation)')
+def mark_paid(modeladmin, request, queryset):
+    updated = queryset.filter(is_vip=True).exclude(payment_status='paid').update(payment_status='paid')
+    messages.success(request, f'{updated} VIP job(s) marked as paid.')
+
+
+@admin.action(description='Mark selected jobs as UNPAID')
+def mark_unpaid(modeladmin, request, queryset):
+    updated = queryset.filter(is_vip=True, payment_status='paid').update(payment_status='unpaid')
+    messages.warning(request, f'{updated} job(s) marked as unpaid.')
+
+
 @admin.action(description='Delete result files and reset to pending')
 def reset_jobs(modeladmin, request, queryset):
     import os
@@ -44,11 +56,11 @@ def reset_jobs(modeladmin, request, queryset):
 
 @admin.register(Job)
 class JobAdmin(admin.ModelAdmin):
-    list_display  = ['short_id', 'tool', 'status_badge', 'vip_badge', 'payment_badge', 'file_size_display', 'created_at']
+    list_display  = ['short_id', 'tool', 'status_badge', 'vip_badge', 'payment_badge', 'payment_amount', 'file_size_display', 'created_at']
     list_filter   = ['status', 'is_vip', 'payment_status', 'tool', 'created_at']
     search_fields = ['id']
     readonly_fields = ['id', 'created_at']
-    actions = [mark_failed, reset_jobs]
+    actions = [mark_paid, mark_unpaid, mark_failed, reset_jobs]
     ordering = ['-created_at']
 
     def short_id(self, obj):
